@@ -365,7 +365,7 @@
         <div id="top-bar">
             <div id="sun-counter">
                 <div class="sun-icon"></div>
-                <span id="sun-count">50</span>
+                <span id="sun-count">100</span>
             </div>
             <div id="level-info">
                 关卡: <span id="current-level">1</span>
@@ -425,7 +425,7 @@
     <script>
         const gameState = {
             isPlaying: false,
-            sunCount: 50,
+            sunCount: 100,
             currentLevel: 1,
             currentWave: 1,
             totalWaves: 5,
@@ -446,15 +446,15 @@
                 cost: 50,
                 health: 100,
                 sunProduction: 25,
-                productionInterval: 10000
+                productionInterval: 7000
             },
             peashooter: {
                 name: '豌豆射手',
                 emoji: '🌿',
                 cost: 100,
                 health: 100,
-                damage: 20,
-                attackSpeed: 1500
+                damage: 25,
+                attackSpeed: 1200
             },
             wallnut: {
                 name: '坚果墙',
@@ -488,44 +488,50 @@
                 emoji: '🧟',
                 health: 100,
                 damage: 20,
-                speed: 0.02
+                speed: 0.012
             },
             conehead: {
                 name: '路障僵尸',
                 emoji: '🧟‍♂️',
                 health: 200,
                 damage: 20,
-                speed: 0.02
+                speed: 0.012
             },
             buckethead: {
                 name: '铁桶僵尸',
                 emoji: '🪣',
                 health: 400,
                 damage: 20,
-                speed: 0.02
+                speed: 0.01
             }
         };
 
         const levelConfig = {
             1: {
-                waves: 3,
+                waves: 2,
                 zombieTypes: ['normal'],
-                zombiesPerWave: 3,
-                waveDelay: 10000,
+                zombiesPerWave: 2,
+                waveDelay: 8000,
+                initialDelay: 8000,
+                spawnInterval: 5000,
                 unlockPlant: null
             },
             2: {
-                waves: 4,
+                waves: 3,
                 zombieTypes: ['normal', 'conehead'],
-                zombiesPerWave: 4,
-                waveDelay: 9000,
+                zombiesPerWave: 3,
+                waveDelay: 7000,
+                initialDelay: 6000,
+                spawnInterval: 4000,
                 unlockPlant: 'snowpea'
             },
             3: {
-                waves: 5,
+                waves: 4,
                 zombieTypes: ['normal', 'conehead', 'buckethead'],
-                zombiesPerWave: 5,
-                waveDelay: 8000,
+                zombiesPerWave: 4,
+                waveDelay: 6000,
+                initialDelay: 5000,
+                spawnInterval: 3500,
                 unlockPlant: 'cherrybomb'
             }
         };
@@ -1046,7 +1052,7 @@
             gameState.lastTime = timestamp;
 
             naturalSunTimer += deltaTime;
-            if (naturalSunTimer > 10000) {
+            if (naturalSunTimer > 6000) {
                 createSun(Math.random() * 700 + 50, -40);
                 naturalSunTimer = 0;
             }
@@ -1054,7 +1060,16 @@
             const levelInfo = levelConfig[gameState.currentLevel] || levelConfig[3];
             waveTimer += deltaTime;
             
-            if (zombiesSpawnedInWave < levelInfo.zombiesPerWave && waveTimer > 3000) {
+            const spawnInterval = levelInfo.spawnInterval || 4000;
+            const initialDelay = levelInfo.initialDelay || 8000;
+            
+            if (gameState.currentWave === 1 && zombiesSpawnedInWave === 0) {
+                if (waveTimer > initialDelay) {
+                    spawnZombie();
+                    zombiesSpawnedInWave++;
+                    waveTimer = 0;
+                }
+            } else if (zombiesSpawnedInWave < levelInfo.zombiesPerWave && waveTimer > spawnInterval) {
                 spawnZombie();
                 zombiesSpawnedInWave++;
                 waveTimer = 0;
@@ -1135,7 +1150,7 @@
             });
 
             gameState.isPlaying = true;
-            gameState.sunCount = 50;
+            gameState.sunCount = 100;
             gameState.plants = [];
             gameState.zombies = [];
             gameState.projectiles = [];
