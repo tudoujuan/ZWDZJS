@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>植物大战僵尸 - 塔防游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #game-container {
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 50%, #90EE90 100%);
+            border: 8px solid #8B4513;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+            position: relative;
+        }
+
+        #top-bar {
+            background: linear-gradient(180deg, #228B22 0%, #32CD32 100%);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid #1a5a1a;
+        }
+
+        #sun-counter {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.9);
+            padding: 8px 15px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 18px;
+            color: #FFD700;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .sun-icon {
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 100%);
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 10px #FFD700;
+        }
+
+        #level-info {
+            background: rgba(255,255,255,0.9);
+            padding: 8px 15px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            color: #8B4513;
+        }
+
+        #wave-info {
+            background: rgba(255,0,0,0.8);
+            padding: 8px 15px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            color: white;
+        }
+
+        #plant-selector {
+            background: linear-gradient(180deg, #DEB887 0%, #D2B48C 100%);
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            border-bottom: 4px solid #8B4513;
+            justify-content: center;
+        }
+
+        .plant-card {
+            width: 70px;
+            height: 90px;
+            background: linear-gradient(180deg, #FFFACD 0%, #F0E68C 100%);
+            border: 3px solid #8B4513;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .plant-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .plant-card.selected {
+            border-color: #FFD700;
+            box-shadow: 0 0 20px #FFD700;
+            transform: scale(1.1);
+        }
+
+        .plant-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .plant-card.locked::after {
+            content: "🔒";
+            position: absolute;
+            font-size: 24px;
+            color: #666;
+        }
+
+        .plant-emoji {
+            font-size: 32px;
+        }
+
+        .plant-cost {
+            background: #FFD700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 12px;
+            color: #8B4513;
+        }
+
+        .plant-name {
+            font-size: 11px;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        #game-board {
+            position: relative;
+            width: 900px;
+            height: 500px;
+            background: linear-gradient(180deg, #90EE90 0%, #32CD32 100%);
+        }
+
+        .grid-cell {
+            position: absolute;
+            border: 1px solid rgba(0,100,0,0.3);
+            background: rgba(144,238,144,0.5);
+            transition: background 0.2s;
+        }
+
+        .grid-cell:hover {
+            background: rgba(255,255,0,0.3);
+        }
+
+        .grid-cell.has-plant {
+            background: rgba(0,255,0,0.2);
+        }
+
+        .plant {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            z-index: 10;
+            animation: plantBounce 0.5s ease-out;
+        }
+
+        @keyframes plantBounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .sun {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 20;
+            animation: sunFloat 2s ease-in-out infinite;
+            box-shadow: 0 0 20px #FFD700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        @keyframes sunFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .zombie {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            z-index: 15;
+            animation: zombieWalk 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes zombieWalk {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-3px); }
+        }
+
+        .zombie.attacking {
+            animation: zombieAttack 0.3s ease-in-out infinite alternate;
+        }
+
+        @keyframes zombieAttack {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        .projectile {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #32CD32 0%, #228B22 100%);
+            border-radius: 50%;
+            z-index: 18;
+            box-shadow: 0 0 10px #32CD32;
+        }
+
+        .health-bar {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 5px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF0000, #00FF00);
+            transition: width 0.2s;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        #overlay.hidden {
+            display: none;
+        }
+
+        .overlay-title {
+            font-size: 48px;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            margin-bottom: 20px;
+        }
+
+        .overlay-message {
+            font-size: 24px;
+            color: white;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .start-btn {
+            padding: 15px 40px;
+            font-size: 24px;
+            background: linear-gradient(180deg, #32CD32 0%, #228B22 100%);
+            border: 4px solid #1a5a1a;
+            border-radius: 15px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(50,205,50,0.5);
+        }
+
+        #house {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 80px;
+            height: 100%;
+            background: linear-gradient(180deg, #8B4513 0%, #A0522D 50%, #8B4513 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            z-index: 5;
+        }
+
+        .explosion {
+            position: absolute;
+            font-size: 50px;
+            z-index: 25;
+            animation: explode 0.5s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(0); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            z-index: 50;
+        }
+
+        .damage-text {
+            position: absolute;
+            color: #FF0000;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 30;
+            animation: damageFloat 1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes damageFloat {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-30px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="top-bar">
+            <div id="sun-counter">
+                <div class="sun-icon"></div>
+                <span id="sun-count">50</span>
+            </div>
+            <div id="level-info">
+                关卡: <span id="current-level">1</span>
+            </div>
+            <div id="wave-info">
+                波次: <span id="current-wave">1</span>/<span id="total-waves">5</span>
+            </div>
+        </div>
+
+        <div id="plant-selector">
+            <div class="plant-card" data-plant="sunflower">
+                <div class="plant-emoji">🌻</div>
+                <div class="plant-name">向日葵</div>
+                <div class="plant-cost">50</div>
+            </div>
+            <div class="plant-card" data-plant="peashooter">
+                <div class="plant-emoji">🌿</div>
+                <div class="plant-name">豌豆射手</div>
+                <div class="plant-cost">100</div>
+            </div>
+            <div class="plant-card" data-plant="wallnut">
+                <div class="plant-emoji">🥜</div>
+                <div class="plant-name">坚果墙</div>
+                <div class="plant-cost">50</div>
+            </div>
+            <div class="plant-card locked" data-plant="snowpea">
+                <div class="plant-emoji">❄️</div>
+                <div class="plant-name">寒冰射手</div>
+                <div class="plant-cost">175</div>
+            </div>
+            <div class="plant-card locked" data-plant="cherrybomb">
+                <div class="plant-emoji">🍒</div>
+                <div class="plant-name">樱桃炸弹</div>
+                <div class="plant-cost">150</div>
+            </div>
+        </div>
+
+        <div id="game-board">
+            <div id="house">🏠</div>
+        </div>
+
+        <div id="overlay">
+            <div class="overlay-title" id="overlay-title">植物大战僵尸</div>
+            <div class="overlay-message" id="overlay-message">
+                欢迎来到植物大战僵尸！<br>
+                种植植物防御僵尸入侵你的房子！
+            </div>
+            <button class="start-btn" id="start-btn">开始游戏</button>
+        </div>
+
+        <div id="instructions">
+            💡 提示：点击选择植物，然后点击草地放置<br>
+            ☀️ 点击收集阳光来购买植物
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            isPlaying: false,
+            sunCount: 50,
+            currentLevel: 1,
+            currentWave: 1,
+            totalWaves: 5,
+            selectedPlant: null,
+            plants: [],
+            zombies: [],
+            projectiles: [],
+            suns: [],
+            grid: [],
+            unlockedPlants: ['sunflower', 'peashooter', 'wallnut'],
+            lastTime: 0
+        };
+
+        const plantConfig = {
+            sunflower: {
+                name: '向日葵',
+                emoji: '🌻',
+                cost: 50,
+                health: 100,
+                sunProduction: 25,
+                productionInterval: 10000
+            },
+            peashooter: {
+                name: '豌豆射手',
+                emoji: '🌿',
+                cost: 100,
+                health: 100,
+                damage: 20,
+                attackSpeed: 1500
+            },
+            wallnut: {
+                name: '坚果墙',
+                emoji: '🥜',
+                cost: 50,
+                health: 400,
+                isWall: true
+            },
+            snowpea: {
+                name: '寒冰射手',
+                emoji: '❄️',
+                cost: 175,
+                health: 100,
+                damage: 20,
+                attackSpeed: 1500,
+                slowEffect: true
+            },
+            cherrybomb: {
+                name: '樱桃炸弹',
+                emoji: '🍒',
+                cost: 150,
+                health: 100,
+                damage: 300,
+                explosionRadius: 1
+            }
+        };
+
+        const zombieConfig = {
+            normal: {
+                name: '普通僵尸',
+                emoji: '🧟',
+                health: 100,
+                damage: 20,
+                speed: 0.02
+            },
+            conehead: {
+                name: '路障僵尸',
+                emoji: '🧟‍♂️',
+                health: 200,
+                damage: 20,
+                speed: 0.02
+            },
+            buckethead: {
+                name: '铁桶僵尸',
+                emoji: '🪣',
+                health: 400,
+                damage: 20,
+                speed: 0.02
+            }
+        };
+
+        const levelConfig = {
+            1: {
+                waves: 3,
+                zombieTypes: ['normal'],
+                zombiesPerWave: 3,
+                waveDelay: 10000,
+                unlockPlant: null
+            },
+            2: {
+                waves: 4,
+                zombieTypes: ['normal', 'conehead'],
+                zombiesPerWave: 4,
+                waveDelay: 9000,
+                unlockPlant: 'snowpea'
+            },
+            3: {
+                waves: 5,
+                zombieTypes: ['normal', 'conehead', 'buckethead'],
+                zombiesPerWave: 5,
+                waveDelay: 8000,
+                unlockPlant: 'cherrybomb'
+            }
+        };
+
+        const GRID_ROWS = 5;
+        const GRID_COLS = 9;
+        const CELL_WIDTH = 800 / GRID_COLS;
+        const CELL_HEIGHT = 500 / GRID_ROWS;
+
+        const gameBoard = document.getElementById('game-board');
+        const sunCountEl = document.getElementById('sun-count');
+        const currentLevelEl = document.getElementById('current-level');
+        const currentWaveEl = document.getElementById('current-wave');
+        const totalWavesEl = document.getElementById('total-waves');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlay-title');
+        const overlayMessage = document.getElementById('overlay-message');
+        const startBtn = document.getElementById('start-btn');
+        const plantCards = document.querySelectorAll('.plant-card');
+
+        function initGrid() {
+            gameState.grid = [];
+            const cells = gameBoard.querySelectorAll('.grid-cell');
+            cells.forEach(cell => cell.remove());
+
+            for (let row = 0; row < GRID_ROWS; row++) {
+                gameState.grid[row] = [];
+                for (let col = 0; col < GRID_COLS; col++) {
+                    gameState.grid[row][col] = null;
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.style.width = CELL_WIDTH + 'px';
+                    cell.style.height = CELL_HEIGHT + 'px';
+                    cell.style.left = (col * CELL_WIDTH) + 'px';
+                    cell.style.top = (row * CELL_HEIGHT) + 'px';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.addEventListener('click', () => placePlant(row, col));
+                    gameBoard.appendChild(cell);
+                }
+            }
+        }
+
+        function updateUI() {
+            sunCountEl.textContent = gameState.sunCount;
+            currentLevelEl.textContent = gameState.currentLevel;
+            currentWaveEl.textContent = gameState.currentWave;
+            totalWavesEl.textContent = gameState.totalWaves;
+            updatePlantCards();
+        }
+
+        function updatePlantCards() {
+            plantCards.forEach(card => {
+                const plantType = card.dataset.plant;
+                const isUnlocked = gameState.unlockedPlants.includes(plantType);
+                const cost = plantConfig[plantType].cost;
+                const canAfford = gameState.sunCount >= cost;
+
+                if (isUnlocked) {
+                    card.classList.remove('locked');
+                    if (canAfford) {
+                        card.style.opacity = '1';
+                    } else {
+                        card.style.opacity = '0.6';
+                    }
+                } else {
+                    card.classList.add('locked');
+                    card.style.opacity = '0.5';
+                }
+            });
+        }
+
+        plantCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const plantType = card.dataset.plant;
+                if (!gameState.unlockedPlants.includes(plantType)) return;
+                if (gameState.sunCount < plantConfig[plantType].cost) return;
+
+                plantCards.forEach(c => c.classList.remove('selected'));
+                
+                if (gameState.selectedPlant === plantType) {
+                    gameState.selectedPlant = null;
+                } else {
+                    gameState.selectedPlant = plantType;
+                    card.classList.add('selected');
+                }
+            });
+        });
+
+        function placePlant(row, col) {
+            if (!gameState.selectedPlant) return;
+            if (gameState.grid[row][col] !== null) return;
+
+            const config = plantConfig[gameState.selectedPlant];
+            if (gameState.sunCount < config.cost) return;
+
+            gameState.sunCount -= config.cost;
+            
+            const plant = {
+                type: gameState.selectedPlant,
+                row: row,
+                col: col,
+                x: col * CELL_WIDTH + CELL_WIDTH / 2,
+                y: row * CELL_HEIGHT + CELL_HEIGHT / 2,
+                health: config.health,
+                maxHealth: config.health,
+                lastAction: Date.now()
+            };
+
+            if (config.explosionRadius) {
+                createExplosion(plant.x, plant.y);
+                dealAreaDamage(plant);
+                gameState.selectedPlant = null;
+                plantCards.forEach(c => c.classList.remove('selected'));
+                updateUI();
+                return;
+            }
+
+            gameState.plants.push(plant);
+            gameState.grid[row][col] = plant;
+            createPlantElement(plant);
+
+            gameState.selectedPlant = null;
+            plantCards.forEach(c => c.classList.remove('selected'));
+            updateUI();
+        }
+
+        function createPlantElement(plant) {
+            const config = plantConfig[plant.type];
+            const el = document.createElement('div');
+            el.className = 'plant';
+            el.innerHTML = config.emoji;
+            el.style.width = CELL_WIDTH + 'px';
+            el.style.height = CELL_HEIGHT + 'px';
+            el.style.left = (plant.col * CELL_WIDTH) + 'px';
+            el.style.top = (plant.row * CELL_HEIGHT) + 'px';
+            el.id = 'plant-' + plant.row + '-' + plant.col;
+            
+            const healthBar = document.createElement('div');
+            healthBar.className = 'health-bar';
+            const healthFill = document.createElement('div');
+            healthFill.className = 'health-fill';
+            healthFill.style.width = '100%';
+            healthBar.appendChild(healthFill);
+            el.appendChild(healthBar);
+            
+            gameBoard.appendChild(el);
+            
+            const cell = document.querySelector(`.grid-cell[data-row="${plant.row}"][data-col="${plant.col}"]`);
+            if (cell) cell.classList.add('has-plant');
+        }
+
+        function createExplosion(x, y) {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            explosion.innerHTML = '💥';
+            explosion.style.left = (x - 25) + 'px';
+            explosion.style.top = (y - 25) + 'px';
+            gameBoard.appendChild(explosion);
+            setTimeout(() => explosion.remove(), 500);
+        }
+
+        function dealAreaDamage(plant) {
+            const config = plantConfig[plant.type];
+            gameState.zombies.forEach(zombie => {
+                const distance = Math.sqrt(
+                    Math.pow(zombie.x - plant.x, 2) + 
+                    Math.pow(zombie.y - plant.y, 2)
+                );
+                if (distance < (config.explosionRadius + 1) * CELL_WIDTH) {
+                    zombie.health -= config.damage;
+                    showDamageText(zombie.x, zombie.y, config.damage);
+                }
+            });
+        }
+
+        function createSun(x, y, isNatural = true) {
+            const sun = {
+                x: x,
+                y: y,
+                targetY: isNatural ? y + 200 : y + 50,
+                value: 25,
+                startTime: Date.now()
+            };
+
+            gameState.suns.push(sun);
+
+            const el = document.createElement('div');
+            el.className = 'sun';
+            el.innerHTML = '☀️';
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.addEventListener('click', () => collectSun(sun, el));
+            gameBoard.appendChild(el);
+            sun.element = el;
+        }
+
+        function collectSun(sun, element) {
+            gameState.sunCount += sun.value;
+            updateUI();
+            
+            const index = gameState.suns.indexOf(sun);
+            if (index > -1) {
+                gameState.suns.splice(index, 1);
+            }
+            
+            element.style.transition = 'all 0.3s ease';
+            element.style.transform = 'scale(0)';
+            element.style.opacity = '0';
+            setTimeout(() => element.remove(), 300);
+        }
+
+        function spawnZombie() {
+            const levelInfo = levelConfig[gameState.currentLevel] || levelConfig[3];
+            const types = levelInfo.zombieTypes;
+            const type = types[Math.floor(Math.random() * types.length)];
+            const config = zombieConfig[type];
+            const row = Math.floor(Math.random() * GRID_ROWS);
+
+            const zombie = {
+                type: type,
+                row: row,
+                x: 820,
+                y: row * CELL_HEIGHT + CELL_HEIGHT / 2,
+                health: config.health,
+                maxHealth: config.health,
+                damage: config.damage,
+                speed: config.speed,
+                isAttacking: false,
+                slowed: false,
+                slowTimer: 0
+            };
+
+            gameState.zombies.push(zombie);
+            createZombieElement(zombie);
+        }
+
+        function createZombieElement(zombie) {
+            const config = zombieConfig[zombie.type];
+            const el = document.createElement('div');
+            el.className = 'zombie';
+            el.innerHTML = config.emoji;
+            el.style.width = CELL_WIDTH + 'px';
+            el.style.height = CELL_HEIGHT + 'px';
+            el.style.left = zombie.x + 'px';
+            el.style.top = (zombie.row * CELL_HEIGHT) + 'px';
+            zombie.element = el;
+
+            const healthBar = document.createElement('div');
+            healthBar.className = 'health-bar';
+            const healthFill = document.createElement('div');
+            healthFill.className = 'health-fill';
+            healthFill.style.width = '100%';
+            healthBar.appendChild(healthFill);
+            el.appendChild(healthBar);
+
+            gameBoard.appendChild(el);
+        }
+
+        function updateZombies(deltaTime) {
+            const zombiesToRemove = [];
+
+            for (let i = 0; i < gameState.zombies.length; i++) {
+                const zombie = gameState.zombies[i];
+                const config = zombieConfig[zombie.type];
+
+                if (zombie.slowed) {
+                    zombie.slowTimer -= deltaTime;
+                    if (zombie.slowTimer <= 0) {
+                        zombie.slowed = false;
+                        zombie.speed = config.speed;
+                    }
+                }
+
+                const plantInFront = gameState.plants.find(plant => 
+                    plant.row === zombie.row && 
+                    plant.x < zombie.x && 
+                    zombie.x - plant.x < CELL_WIDTH
+                );
+
+                if (plantInFront) {
+                    zombie.isAttacking = true;
+                    if (zombie.element) {
+                        zombie.element.classList.add('attacking');
+                    }
+                    
+                    if (!zombie.lastAttack || Date.now() - zombie.lastAttack > 1000) {
+                        plantInFront.health -= zombie.damage;
+                        showDamageText(plantInFront.x, plantInFront.y, zombie.damage);
+                        zombie.lastAttack = Date.now();
+                        updatePlantHealthBar(plantInFront);
+                        
+                        if (plantInFront.health <= 0) {
+                            removePlant(plantInFront);
+                        }
+                    }
+                } else {
+                    zombie.isAttacking = false;
+                    if (zombie.element) {
+                        zombie.element.classList.remove('attacking');
+                    }
+                    zombie.x -= zombie.speed * deltaTime;
+                    
+                    if (zombie.element) {
+                        zombie.element.style.left = zombie.x + 'px';
+                    }
+                }
+
+                if (zombie.x < 80) {
+                    gameOver(false);
+                    return;
+                }
+
+                if (zombie.health <= 0) {
+                    zombiesToRemove.push(i);
+                }
+
+                updateZombieHealthBar(zombie);
+            }
+
+            for (let i = zombiesToRemove.length - 1; i >= 0; i--) {
+                const index = zombiesToRemove[i];
+                const zombie = gameState.zombies[index];
+                if (zombie.element) {
+                    zombie.element.remove();
+                }
+                gameState.zombies.splice(index, 1);
+            }
+        }
+
+        function updatePlants(deltaTime) {
+            const now = Date.now();
+
+            gameState.plants.forEach(plant => {
+                const config = plantConfig[plant.type];
+
+                if (config.sunProduction) {
+                    if (now - plant.lastAction > config.productionInterval) {
+                        createSun(plant.x, plant.y - 20, false);
+                        plant.lastAction = now;
+                    }
+                }
+
+                if (config.damage && !config.explosionRadius) {
+                    const zombieInRow = gameState.zombies.find(zombie => 
+                        zombie.row === plant.row && zombie.x > plant.x
+                    );
+
+                    if (zombieInRow && now - plant.lastAction > config.attackSpeed) {
+                        shootProjectile(plant, config);
+                        plant.lastAction = now;
+                    }
+                }
+            });
+        }
+
+        function shootProjectile(plant, config) {
+            const projectile = {
+                x: plant.x + 30,
+                y: plant.y,
+                row: plant.row,
+                damage: config.damage,
+                speed: 0.3,
+                slowEffect: config.slowEffect || false
+            };
+
+            gameState.projectiles.push(projectile);
+
+            const el = document.createElement('div');
+            el.className = 'projectile';
+            el.style.left = projectile.x + 'px';
+            el.style.top = (projectile.y - 10) + 'px';
+            if (config.slowEffect) {
+                el.style.background = 'radial-gradient(circle, #00BFFF 0%, #1E90FF 100%)';
+                el.style.boxShadow = '0 0 10px #00BFFF';
+            }
+            projectile.element = el;
+            gameBoard.appendChild(el);
+        }
+
+        function updateProjectiles(deltaTime) {
+            const projectilesToRemove = [];
+
+            for (let i = 0; i < gameState.projectiles.length; i++) {
+                const projectile = gameState.projectiles[i];
+                projectile.x += projectile.speed * deltaTime;
+
+                if (projectile.element) {
+                    projectile.element.style.left = projectile.x + 'px';
+                }
+
+                const hitZombie = gameState.zombies.find(zombie => 
+                    zombie.row === projectile.row &&
+                    Math.abs(zombie.x - projectile.x) < CELL_WIDTH / 2
+                );
+
+                if (hitZombie) {
+                    hitZombie.health -= projectile.damage;
+                    showDamageText(hitZombie.x, hitZombie.y, projectile.damage);
+
+                    if (projectile.slowEffect) {
+                        hitZombie.slowed = true;
+                        hitZombie.slowTimer = 3000;
+                        hitZombie.speed = zombieConfig[hitZombie.type].speed * 0.5;
+                    }
+
+                    projectilesToRemove.push(i);
+                }
+
+                if (projectile.x > 900) {
+                    projectilesToRemove.push(i);
+                }
+            }
+
+            for (let i = projectilesToRemove.length - 1; i >= 0; i--) {
+                const index = projectilesToRemove[i];
+                const projectile = gameState.projectiles[index];
+                if (projectile.element) {
+                    projectile.element.remove();
+                }
+                gameState.projectiles.splice(index, 1);
+            }
+        }
+
+        function updateSuns(deltaTime) {
+            const now = Date.now();
+            const sunsToRemove = [];
+
+            for (let i = 0; i < gameState.suns.length; i++) {
+                const sun = gameState.suns[i];
+                const elapsed = now - sun.startTime;
+                
+                if (elapsed < 2000) {
+                    const progress = elapsed / 2000;
+                    sun.y = sun.y + (sun.targetY - sun.y) * progress * 0.05;
+                    if (sun.element) {
+                        sun.element.style.top = sun.y + 'px';
+                    }
+                }
+
+                if (elapsed > 10000) {
+                    sunsToRemove.push(i);
+                }
+            }
+
+            for (let i = sunsToRemove.length - 1; i >= 0; i--) {
+                const index = sunsToRemove[i];
+                const sun = gameState.suns[index];
+                if (sun.element) {
+                    sun.element.remove();
+                }
+                gameState.suns.splice(index, 1);
+            }
+        }
+
+        function showDamageText(x, y, damage) {
+            const text = document.createElement('div');
+            text.className = 'damage-text';
+            text.textContent = '-' + damage;
+            text.style.left = x + 'px';
+            text.style.top = y + 'px';
+            gameBoard.appendChild(text);
+            setTimeout(() => text.remove(), 1000);
+        }
+
+        function updatePlantHealthBar(plant) {
+            const plantEl = document.getElementById('plant-' + plant.row + '-' + plant.col);
+            if (plantEl) {
+                const healthFill = plantEl.querySelector('.health-fill');
+                if (healthFill) {
+                    const percentage = (plant.health / plant.maxHealth) * 100;
+                    healthFill.style.width = percentage + '%';
+                }
+            }
+        }
+
+        function updateZombieHealthBar(zombie) {
+            if (zombie.element) {
+                const healthFill = zombie.element.querySelector('.health-fill');
+                if (healthFill) {
+                    const percentage = (zombie.health / zombie.maxHealth) * 100;
+                    healthFill.style.width = percentage + '%';
+                }
+            }
+        }
+
+        function removePlant(plant) {
+            const index = gameState.plants.indexOf(plant);
+            if (index > -1) {
+                gameState.plants.splice(index, 1);
+            }
+            gameState.grid[plant.row][plant.col] = null;
+
+            const plantEl = document.getElementById('plant-' + plant.row + '-' + plant.col);
+            if (plantEl) {
+                plantEl.style.transition = 'all 0.3s ease';
+                plantEl.style.transform = 'scale(0)';
+                plantEl.style.opacity = '0';
+                setTimeout(() => plantEl.remove(), 300);
+            }
+
+            const cell = document.querySelector(`.grid-cell[data-row="${plant.row}"][data-col="${plant.col}"]`);
+            if (cell) cell.classList.remove('has-plant');
+        }
+
+        let waveTimer = 0;
+        let zombiesInWave = 0;
+        let zombiesSpawnedInWave = 0;
+        let naturalSunTimer = 0;
+
+        function gameLoop(timestamp) {
+            if (!gameState.isPlaying) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            const deltaTime = timestamp - gameState.lastTime;
+            gameState.lastTime = timestamp;
+
+            naturalSunTimer += deltaTime;
+            if (naturalSunTimer > 10000) {
+                createSun(Math.random() * 700 + 50, -40);
+                naturalSunTimer = 0;
+            }
+
+            const levelInfo = levelConfig[gameState.currentLevel] || levelConfig[3];
+            waveTimer += deltaTime;
+            
+            if (zombiesSpawnedInWave < levelInfo.zombiesPerWave && waveTimer > 3000) {
+                spawnZombie();
+                zombiesSpawnedInWave++;
+                waveTimer = 0;
+            }
+
+            if (zombiesSpawnedInWave >= levelInfo.zombiesPerWave && gameState.zombies.length === 0) {
+                if (gameState.currentWave < levelInfo.waves) {
+                    gameState.currentWave++;
+                    zombiesSpawnedInWave = 0;
+                    waveTimer = 0;
+                    updateUI();
+                } else {
+                    levelComplete();
+                    return;
+                }
+            }
+
+            updatePlants(deltaTime);
+            updateZombies(deltaTime);
+            updateProjectiles(deltaTime);
+            updateSuns(deltaTime);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function levelComplete() {
+            gameState.isPlaying = false;
+            const levelInfo = levelConfig[gameState.currentLevel];
+
+            if (levelInfo && levelInfo.unlockPlant && !gameState.unlockedPlants.includes(levelInfo.unlockPlant)) {
+                gameState.unlockedPlants.push(levelInfo.unlockPlant);
+            }
+
+            overlayTitle.textContent = '🎉 关卡完成！';
+            overlayMessage.innerHTML = `恭喜你完成了第 ${gameState.currentLevel} 关！<br>` +
+                (levelInfo && levelInfo.unlockPlant ? `解锁了新植物：${plantConfig[levelInfo.unlockPlant].name} ${plantConfig[levelInfo.unlockPlant].emoji}` : '');
+            
+            if (gameState.currentLevel < 3) {
+                startBtn.textContent = '下一关';
+                gameState.currentLevel++;
+            } else {
+                overlayTitle.textContent = '🏆 游戏胜利！';
+                overlayMessage.textContent = '恭喜你完成了所有关卡！你是真正的植物大战僵尸大师！';
+                startBtn.textContent = '重新开始';
+                gameState.currentLevel = 1;
+                gameState.unlockedPlants = ['sunflower', 'peashooter', 'wallnut'];
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function gameOver(won) {
+            gameState.isPlaying = false;
+            
+            if (won) {
+                levelComplete();
+            } else {
+                overlayTitle.textContent = '💀 游戏结束';
+                overlayMessage.textContent = '僵尸进入了你的房子！再试一次吧！';
+                startBtn.textContent = '重新开始';
+                overlay.classList.remove('hidden');
+            }
+        }
+
+        function startGame() {
+            gameState.plants.forEach(p => {
+                const el = document.getElementById('plant-' + p.row + '-' + p.col);
+                if (el) el.remove();
+            });
+            gameState.zombies.forEach(z => {
+                if (z.element) z.element.remove();
+            });
+            gameState.projectiles.forEach(p => {
+                if (p.element) p.element.remove();
+            });
+            gameState.suns.forEach(s => {
+                if (s.element) s.element.remove();
+            });
+
+            gameState.isPlaying = true;
+            gameState.sunCount = 50;
+            gameState.plants = [];
+            gameState.zombies = [];
+            gameState.projectiles = [];
+            gameState.suns = [];
+            gameState.selectedPlant = null;
+            gameState.currentWave = 1;
+            gameState.lastTime = performance.now();
+            waveTimer = 0;
+            zombiesSpawnedInWave = 0;
+            naturalSunTimer = 0;
+
+            const levelInfo = levelConfig[gameState.currentLevel] || levelConfig[3];
+            gameState.totalWaves = levelInfo.waves;
+
+            initGrid();
+            updateUI();
+
+            overlay.classList.add('hidden');
+
+            createSun(400, -40);
+        }
+
+        startBtn.addEventListener('click', startGame);
+
+        requestAnimationFrame(gameLoop);
+        initGrid();
+        updateUI();
+    </script>
+</body>
+</html>
